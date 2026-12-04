@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ssl_inventory
+      POSTGRES_USER: sslapp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://sslapp:${POSTGRES_PASSWORD}@db:5432/ssl_inventory
+    depends_on: [db]
+    ports: ["8000:8000"]
+    restart: unless-stopped
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+    depends_on: [api]
+    ports: ["3000:3000"]
+    restart: unless-stopped
+volumes:
+  pgdata:

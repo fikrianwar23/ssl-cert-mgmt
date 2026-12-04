@@ -1,0 +1,3 @@
+hostname,ssl_provider,dns_provider,hosting_provider,azure_app_service,environment,owner_team,renewal_enabled
+example.com,GoDaddy,Azure DNS,Azure App Service,example-app-prod,Production,DevOps,false
+api.example.com,GoDaddy,GoDaddy DNS,Azure App Service,example-api-prod,Production,DevOps,false
