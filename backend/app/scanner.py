@@ -5,7 +5,6 @@ import hashlib
 import ipaddress
 
 from datetime import datetime, timezone
-from ssl import match_hostname
 
 
 def _safe_resolve(host: str):
