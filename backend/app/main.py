@@ -45,12 +45,56 @@ def list_domains(db: Session = Depends(get_db)):
                        "check_error": c.check_error}})
     return result
 
+
 @app.get("/api/dashboard/summary")
 def summary(db: Session = Depends(get_db)):
+    statuses = (
+        "VALID",
+        "WARNING",
+        "NEED_RENEW",
+        "EXPIRED",
+        "CHECK_FAILED",
+        "UNCHECKED",
+    )
+
+    # Ambil hanya sertifikat hasil scan terbaru untuk setiap domain.
+    latest_certificate_id = (
+        select(Certificate.id)
+        .where(Certificate.domain_id == Domain.id)
+        .order_by(
+            Certificate.last_checked_at.desc(),
+            Certificate.id.desc()
+        )
+        .limit(1)
+        .correlate(Domain)
+        .scalar_subquery()
+    )
+
+    # Hitung status berdasarkan sertifikat terbaru setiap domain.
+    rows = db.execute(
+        select(Certificate.status, func.count(Domain.id))
+        .select_from(Domain)
+        .outerjoin(
+            Certificate,
+            Certificate.id == latest_certificate_id
+        )
+        .group_by(Certificate.status)
+    ).all()
+
+    counts = {status: 0 for status in statuses}
+
+    for status, total in rows:
+        key = status if status else "UNCHECKED"
+        if key in counts:
+            counts[key] = total
+
     domains = db.scalar(select(func.count(Domain.id))) or 0
-    counts = {s: db.scalar(select(func.count(Certificate.id)).where(Certificate.status == s)) or 0
-              for s in ("VALID", "WARNING", "NEED_RENEW", "EXPIRED", "CHECK_FAILED", "UNCHECKED")}
-    return {"total_domains": domains, **{k.lower(): v for k, v in counts.items()}}
+
+    return {
+        "total_domains": domains,
+        **{key.lower(): value for key, value in counts.items()}
+    }
+
 
 @app.post("/api/import")
 async def import_inventory(file: UploadFile = File(...), db: Session = Depends(get_db)):
