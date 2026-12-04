@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API = '/api/backend';
 export default function Home(){
  const [domains,setDomains]=useState([]),[summary,setSummary]=useState({}),[file,setFile]=useState(null),[msg,setMsg]=useState('');
  async function load(){try{const [d,s]=await Promise.all([fetch(API+'/api/domains'),fetch(API+'/api/dashboard/summary')]);setDomains(await d.json());setSummary(await s.json());}catch(e){setMsg('API not reachable: '+e.message)}}
