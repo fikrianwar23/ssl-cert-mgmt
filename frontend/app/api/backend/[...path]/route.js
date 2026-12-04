@@ -9,26 +9,31 @@ async function proxyRequest(request, context) {
     );
   }
 
-  const { path } = await context.params;
-  const target = new URL(
-    path.map(encodeURIComponent).join("/"),
-    BACKEND_URL.endsWith("/") ? BACKEND_URL : `${BACKEND_URL}/`
-  );
-
-  target.search = new URL(request.url).search;
-
-  const headers = new Headers();
-  const contentType = request.headers.get("content-type");
-
-  if (contentType) headers.set("content-type", contentType);
-  headers.set("accept", "application/json");
-
-  const method = request.method;
-  const body = ["GET", "HEAD"].includes(method)
-    ? undefined
-    : await request.arrayBuffer();
-
   try {
+    const { path } = await context.params;
+
+    const base = BACKEND_URL.endsWith("/")
+      ? BACKEND_URL
+      : `${BACKEND_URL}/`;
+
+    const target = new URL(
+      path.map(encodeURIComponent).join("/"),
+      base
+    );
+
+    target.search = new URL(request.url).search;
+
+    const headers = new Headers();
+    const contentType = request.headers.get("content-type");
+
+    if (contentType) headers.set("content-type", contentType);
+    headers.set("accept", request.headers.get("accept") || "application/json");
+
+    const method = request.method;
+    const body = ["GET", "HEAD"].includes(method)
+      ? undefined
+      : await request.arrayBuffer();
+
     const response = await fetch(target, {
       method,
       headers,
@@ -36,14 +41,18 @@ async function proxyRequest(request, context) {
       cache: "no-store",
     });
 
+    const responseHeaders = new Headers();
+    const responseContentType = response.headers.get("content-type");
+
+    if (responseContentType) {
+      responseHeaders.set("content-type", responseContentType);
+    }
+
     return new Response(response.body, {
       status: response.status,
-      headers: {
-        "content-type":
-          response.headers.get("content-type") || "application/json",
-      },
+      headers: responseHeaders,
     });
-  } catch {
+  } catch (error) {
     return Response.json(
       { detail: "Cannot connect to SSL inventory backend" },
       { status: 502 }
@@ -56,3 +65,4 @@ export const POST = proxyRequest;
 export const PUT = proxyRequest;
 export const PATCH = proxyRequest;
 export const DELETE = proxyRequest;
+export const OPTIONS = proxyRequest;
