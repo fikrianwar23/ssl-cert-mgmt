@@ -28,6 +28,8 @@ class Certificate(Base):
     domain_id: Mapped[str] = mapped_column(ForeignKey("domains.id"), index=True)
     issuer: Mapped[str | None] = mapped_column(String(500), nullable=True)
     subject: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    subject_alt_names: Mapped[str | None] = mapped_column(Text, nullable=True)
+    hostname_match: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     serial_number: Mapped[str | None] = mapped_column(String(200), nullable=True)
     fingerprint_sha256: Mapped[str | None] = mapped_column(String(128), nullable=True)
     valid_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
